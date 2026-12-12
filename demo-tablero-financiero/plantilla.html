@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tablero de control financiero · Propiedad horizontal (demo con datos ficticios)</title>
+<meta name="description" content="Demostración de un tablero de control financiero para propiedad horizontal: estados financieros, flujo de caja, liquidez, cartera, presupuesto y alertas. Datos ficticios.">
+<style>
+:root{
+  color-scheme:light;
+  --bg:#f6f7f9; --surface:#ffffff; --surface-2:#f1f3f6; --text:#191919; --text-2:#555b66; --muted:#666666;
+  --line:#dde1e7; --axis:#8a909a; --accent:#257de0;
+  --s1:#257de0; --s2:#f47230; --s3:#00b894;
+  --o1:#84b9f3; --o2:#338ced; --o3:#2370cd; --o4:#0e3d7e;
+  --good:#0aac23; --warn:#fbb315; --serious:#f18a59; --crit:#dc3c3d; --good-ink:#006c10; --crit-ink:#b42828;
+  --font:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:where(:not([data-theme="light"])){
+    color-scheme:dark;
+    --bg:#121212; --surface:#191919; --surface-2:#232323; --text:#efefef; --text-2:#b8b8b8; --muted:#9c9c9c;
+    --line:#333333; --axis:#7a7a7a; --accent:#338ced;
+    --s1:#338ced; --s2:#e76624; --s3:#00a888;
+    --o1:#b6d5f8; --o2:#6aabf1; --o3:#257de0; --o4:#1757ac;
+    --good-ink:#3ccf55; --crit-ink:#f08a8a;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#121212; --surface:#191919; --surface-2:#232323; --text:#efefef; --text-2:#b8b8b8; --muted:#9c9c9c;
+  --line:#333333; --axis:#7a7a7a; --accent:#338ced;
+  --s1:#338ced; --s2:#e76624; --s3:#00a888;
+  --o1:#b6d5f8; --o2:#6aabf1; --o3:#257de0; --o4:#1757ac;
+  --good-ink:#3ccf55; --crit-ink:#f08a8a;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--text);font-family:var(--font);font-size:14px;line-height:1.45}
+button,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.wrap{max-width:1180px;margin:0 auto;padding-inline:16px}
+header.top{background:#1f2a37;color:#f3f5f8;padding:18px 0 14px}
+header.top h1{font-size:clamp(20px,3.2vw,26px);margin:0;font-weight:650}
+header.top p{margin:4px 0 0;font-size:13px;opacity:.85}
+.demo{display:inline-block;background:#fbb315;color:#1f1f1f;font-weight:700;font-size:12px;letter-spacing:.04em;border-radius:6px;padding:2px 8px;margin-bottom:6px}
+.barra{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+.filtros{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;padding:10px 0 4px}
+.filtros label{display:flex;gap:6px;align-items:center;font-size:13px;color:var(--text-2)}
+select{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:6px 8px;min-height:34px}
+.btn{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:6px 10px;cursor:pointer}
+.tabs{display:flex;gap:2px;overflow-x:auto}
+.tabs button{background:none;border:0;border-bottom:2px solid transparent;padding:8px 12px;cursor:pointer;color:var(--text-2);white-space:nowrap}
+.tabs button[aria-selected=true]{color:var(--text);border-color:var(--accent);font-weight:600}
+main{padding:16px 0 40px}
+section.vista{display:none}
+section.vista.activa{display:block}
+.grid{display:grid;gap:12px}
+.grid>*{min-width:0}
+.tiles{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.dos{grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr))}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px;min-width:0}
+.card h2{font-size:15px;margin:0 0 2px;font-weight:600}
+.card .nota{color:var(--muted);font-size:12px;margin:0 0 10px}
+.tile .lab{color:var(--text-2);font-size:13px}
+.tile .val{font-size:24px;font-weight:650;margin-top:2px;font-variant-numeric:tabular-nums}
+.tile .delta{font-size:12px;color:var(--muted);margin-top:2px}
+.bien{color:var(--good-ink)} .mal{color:var(--crit-ink)}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-weight:600;color:var(--text-2)}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.tot td{font-weight:700;border-top:2px solid var(--axis)}
+tr.sub td{font-weight:600;background:var(--surface-2)}
+.tabla{overflow-x:auto}
+details{margin-top:8px} summary{cursor:pointer;color:var(--text-2);font-size:13px}
+.hallazgos{margin:0;padding:0;list-style:none;display:grid;gap:8px}
+.hallazgos li{background:var(--surface-2);border-left:4px solid var(--accent);border-radius:0 8px 8px 0;padding:8px 12px}
+.sev{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;border-radius:999px;padding:1px 9px;white-space:nowrap;background:var(--surface-2)}
+.sev::before{content:"";width:8px;height:8px;border-radius:50%}
+.sev.alta::before{background:var(--crit)} .sev.media::before{background:var(--warn)} .sev.baja::before{background:var(--axis)}
+.alerta{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px;background:var(--surface)}
+.alerta .tit{font-weight:600;margin-left:6px}
+.alerta p{margin:6px 0 0;color:var(--text-2);font-size:13px}
+.chart{position:relative;width:100%}
+.chart svg{display:block;width:100%;height:auto;overflow:visible}
+.chart .grid-l{stroke:var(--line);stroke-width:1}
+.chart .base{stroke:var(--axis);stroke-width:1}
+.chart text{fill:var(--muted);font-size:11px;font-variant-numeric:tabular-nums}
+.chart text.lbl{fill:var(--text);font-size:11.5px;font-weight:600}
+.leyenda{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12.5px;color:var(--text-2);margin:2px 0 6px}
+.leyenda span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-2px;background:var(--c)}
+.tip{position:absolute;pointer-events:none;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:6px 9px;font-size:12px;box-shadow:0 4px 14px rgba(0,0,0,.12);white-space:nowrap;z-index:3;display:none}
+.tip b{display:block;margin-bottom:2px}
+.tip i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px;font-style:normal}
+footer{border-top:1px solid var(--line);padding:14px 0 24px;color:var(--muted);font-size:12.5px}
+footer a,.card a{color:var(--accent)}
+.met p,.met li{max-width:80ch}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <span class="demo">DEMO · DATOS FICTICIOS</span>
+  <h1>Tablero de control financiero · Propiedad horizontal</h1>
+  <p>Conjunto Residencial Demo (240 unidades, ficticio) · Estados financieros, flujo de caja, liquidez, cartera, presupuesto y alertas</p>
+  <p>Elaborado por Efraín Martelo Gómez · Economista, Magíster en Estadística Aplicada</p>
+</div></header>
+<div class="barra"><div class="wrap">
+  <div class="filtros">
+    <label>Corte <select id="corte"></select></label>
+    <label>Comparar con <select id="comp">
+      <option value="mes">mes anterior</option>
+      <option value="anio">mismo mes del año anterior</option>
+    </select></label>
+    <button class="btn" id="tema" type="button">Tema: automático</button>
+  </div>
+  <nav class="tabs" role="tablist" id="tabs"></nav>
+</div></div>
+<main class="wrap">
+  <section class="vista" id="v-resumen"></section>
+  <section class="vista" id="v-ef"></section>
+  <section class="vista" id="v-flujo"></section>
+  <section class="vista" id="v-liq"></section>
+  <section class="vista" id="v-cartera"></section>
+  <section class="vista" id="v-ppto"></section>
+  <section class="vista" id="v-alertas"></section>
+  <section class="vista" id="v-met"></section>
+</main>
+<footer><div class="wrap">
+  Todas las cifras, unidades y proveedores de esta página son ficticios y se generan por simulación
+  (<a href="https://github.com/emartelog/portafolio-datos-co/tree/master/demo-tablero-financiero">código fuente</a>).
+  La herramienta original se construyó para el Consejo de Administración de una copropiedad y trabaja sobre su auxiliar contable; sus datos no se publican.
+</div></footer>
+<script>
+const D = __DATOS__;
+const MESES = D.meses;
+const NOM_MES = ["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];
+const etq = m => NOM_MES[+m.slice(5)-1] + "-" + m.slice(2,4);
+const fM = v => (v<0?"−":"") + "$ " + (Math.abs(v)/1e6).toLocaleString("es-CO",{minimumFractionDigits:1,maximumFractionDigits:1}) + " M";
+const fN = (v,d=1) => v.toLocaleString("es-CO",{minimumFractionDigits:d,maximumFractionDigits:d});
+const fP = (v,d=1) => fN(v,d) + " %";
+const sum = a => a.reduce((x,y)=>x+y,0);
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+
+// ---------- Indicadores derivados ----------
+const gastoMes = D.er.map(e => sum(D.rubros.map(r => e[r])));
+const IND = MESES.map((m,i) => {
+  const b = D.esf[i];
+  const ac = b["Efectivo"] + b["Cartera de copropietarios"] + b["Anticipos a proveedores"];
+  const pc = b["Proveedores y cuentas por pagar"] + b["Anticipos de copropietarios"];
+  const g3 = sum(gastoMes.slice(Math.max(0,i-2), i+1)) / Math.min(3, i+1);
+  return {
+    rc: ac/pc, pa: (b["Efectivo"] + b["Cartera de copropietarios"])/pc,
+    dc: b["Cartera de copropietarios"] / D.facturado[i] * 30,
+    dp: b["Proveedores y cuentas por pagar"] / g3 * 30,
+    cob: b["Efectivo"] / g3,
+    rec: D.recaudo[i] / D.facturado[i] * 100,
+    m90: D.cartera_edad[i][3] / sum(D.cartera_edad[i]) * 100,
+    neto: sum(Object.entries(D.flujo[i]).filter(([k])=>k!=="saldo_final").map(([,v])=>v)),
+  };
+});
+const ytd = (i, f) => { const a = MESES[i].slice(0,4); let s=0; for(let k=0;k<=i;k++) if(MESES[k].slice(0,4)===a) s+=f(k); return s; };
+const resultadoYTD = i => D.esf[i]["Resultado del ejercicio"];
+const pptoYTD = (i, r) => D.ppto[MESES[i].slice(0,4)][r] / 12 * (+MESES[i].slice(5));
+
+// ---------- Estado ----------
+let ci = MESES.length - 1, modo = "mes";
+const cmpIdx = () => modo === "mes" ? ci - 1 : ci - 12;
+
+// ---------- Gráficos SVG ----------
+const W = 720, H = 250, P = {l:62, r:90, t:14, b:28};
+const conMargen = (r, f) => { const r0 = P.r; P.r = r; try { f(); } finally { P.r = r0; } };
+function escala(vals, incluyeCero=true){
+  let lo = Math.min(...vals), hi = Math.max(...vals);
+  if (incluyeCero){ lo = Math.min(0, lo); hi = Math.max(0, hi); }
+  const span = hi - lo || 1, paso0 = span / 4, mag = Math.pow(10, Math.floor(Math.log10(paso0)));
+  const paso = [1,2,2.5,5,10].map(x=>x*mag).find(x => x >= paso0);
+  lo = Math.floor(lo/paso)*paso; hi = Math.ceil(hi/paso)*paso;
+  const ticks = []; for (let v=lo; v<=hi+paso/2; v+=paso) ticks.push(v);
+  return {lo, hi, ticks, y: v => P.t + (H-P.t-P.b) * (1 - (v-lo)/(hi-lo))};
+}
+function marco(s, xs, fmtY, bandas=false){
+  let g = "";
+  s.ticks.forEach(t => { g += `<line class="grid-l" x1="${P.l}" x2="${W-P.r}" y1="${s.y(t)}" y2="${s.y(t)}"/><text x="${P.l-6}" y="${s.y(t)+4}" text-anchor="end">${fmtY(t)}</text>`; });
+  const paso = Math.ceil(xs.length / 8);
+  const n = xs.length, cx = i => bandas ? xBanda(i,n).x + xBanda(i,n).w/2 : xPos(i,n);
+  xs.forEach((x,i) => { const ult = i === n-1;
+    if ((i % paso === 0 && (ult || n-1-i >= paso/2 + 0.5)) || ult) g += `<text x="${cx(i)}" y="${H-8}" text-anchor="middle">${etq(x)}</text>`; });
+  return g;
+}
+const xPos = (i,n) => P.l + (W-P.l-P.r) * (n===1 ? .5 : i/(n-1));
+const xBanda = (i,n) => { const bw = (W-P.l-P.r)/n; return {x: P.l + i*bw, w: bw}; };
+
+function tooltip(el, html, ev){
+  const t = el.querySelector(".tip"), r = el.getBoundingClientRect();
+  t.innerHTML = html; t.style.display = "block";
+  let x = ev.clientX - r.left + 12, y = ev.clientY - r.top - 10;
+  if (x + t.offsetWidth > r.width) x = ev.clientX - r.left - t.offsetWidth - 12;
+  t.style.left = x + "px"; t.style.top = Math.max(0,y) + "px";
+}
+function leyenda(series){ return series.length < 2 ? "" : `<div class="leyenda">${series.map(s=>`<span style="--c:${s.color}">${s.nombre}</span>`).join("")}</div>`; }
+function tablaDatos(xs, series, fmt){
+  return `<details><summary>Ver tabla de datos</summary><div class="tabla"><table><thead><tr><th>Mes</th>${series.map(s=>`<th class="n">${s.nombre}</th>`).join("")}</tr></thead><tbody>${
+    xs.map((x,i)=>`<tr><td>${etq(x)}</td>${series.map(s=>`<td class="n">${fmt(s.valores[i])}</td>`).join("")}</tr>`).join("")}</tbody></table></div></details>`;
+}
+
+// Líneas con cruz y tooltip. Todas las series comparten unidad (un solo eje).
+function lineas(el, xs, series, fmtY, fmtV, ref){
+  const s = escala(series.flatMap(x=>x.valores).concat(ref!=null?[ref]:[]), ref==null);
+  let g = marco(s, xs, fmtY);
+  if (ref != null) g += `<line x1="${P.l}" x2="${W-P.r}" y1="${s.y(ref)}" y2="${s.y(ref)}" stroke="${css('--axis')}" stroke-dasharray="4 4"/><text x="${P.l+4}" y="${s.y(ref)-5}">referencia ${fmtY(ref)}</text>`;
+  series.forEach(se => {
+    const d = se.valores.map((v,i)=>`${i?"L":"M"}${xPos(i,xs.length)},${s.y(v)}`).join("");
+    g += `<path d="${d}" fill="none" stroke="${se.color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
+    const n = se.valores.length-1;
+    g += `<circle cx="${xPos(n,xs.length)}" cy="${s.y(se.valores[n])}" r="4" fill="${se.color}" stroke="${css('--surface')}" stroke-width="2"/>`;
+  });
+  // etiquetas directas al final, separadas para que no se monten
+  const fin = series.map(se => ({se, y: s.y(se.valores[se.valores.length-1])})).sort((a,b)=>a.y-b.y);
+  for (let k=1;k<fin.length;k++) if (fin[k].y - fin[k-1].y < 14) fin[k].y = fin[k-1].y + 14;
+  fin.forEach(f => g += `<text class="lbl" x="${W-P.r+8}" y="${f.y+4}">${f.se.nombre}</text>`);
+  g += `<line class="cruz" y1="${P.t}" y2="${H-P.b}" stroke="${css('--axis')}" stroke-width="1" visibility="hidden"/>`;
+  g += `<line class="base" x1="${P.l}" x2="${W-P.r}" y1="${H-P.b}" y2="${H-P.b}"/>`;
+  g += `<rect x="${P.l}" y="${P.t}" width="${W-P.l-P.r}" height="${H-P.t-P.b}" fill="transparent" class="hit"/>`;
+  el.innerHTML = leyenda(series) + `<div class="chart"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${series.map(x=>x.nombre).join(', ')}">${g}</svg><div class="tip"></div></div>` + tablaDatos(xs, series, fmtV);
+  const ch = el.querySelector(".chart"), svg = ch.querySelector("svg"), cruz = svg.querySelector(".cruz");
+  svg.querySelector(".hit").addEventListener("mousemove", ev => {
+    const r = svg.getBoundingClientRect(), xv = (ev.clientX - r.left) / r.width * W;
+    const i = Math.max(0, Math.min(xs.length-1, Math.round((xv-P.l)/(W-P.l-P.r)*(xs.length-1))));
+    cruz.setAttribute("x1", xPos(i,xs.length)); cruz.setAttribute("x2", xPos(i,xs.length)); cruz.setAttribute("visibility","visible");
+    tooltip(ch, `<b>${etq(xs[i])}</b>` + series.map(se=>`<div><i style="background:${se.color}"></i>${se.nombre}: ${fmtV(se.valores[i])}</div>`).join(""), ev);
+  });
+  svg.querySelector(".hit").addEventListener("mouseleave", () => { cruz.setAttribute("visibility","hidden"); ch.querySelector(".tip").style.display="none"; });
+}
+
+// Barras de una serie que puede ser negativa (flujo neto)
+function barras(el, xs, vals, nombre, fmtY, fmtV, colorPos, colorNeg, resaltar){
+  const s = escala(vals);
+  let g = marco(s, xs, fmtY, true);
+  vals.forEach((v,i) => {
+    const b = xBanda(i, xs.length), w = Math.max(3, b.w - 6), x = b.x + (b.w - w)/2;
+    const y0 = s.y(0), y1 = s.y(v), h = Math.abs(y1 - y0), r = Math.min(4, h/2, w/2);
+    const top = v >= 0;
+    const path = top
+      ? `M${x},${y0}V${y1+r}Q${x},${y1} ${x+r},${y1}H${x+w-r}Q${x+w},${y1} ${x+w},${y1+r}V${y0}Z`
+      : `M${x},${y0}V${y1-r}Q${x},${y1} ${x+r},${y1}H${x+w-r}Q${x+w},${y1} ${x+w},${y1-r}V${y0}Z`;
+    g += `<path d="${path}" fill="${v>=0?colorPos:colorNeg}" opacity="${resaltar!=null && i!==resaltar ? .55 : 1}"/>`;
+    g += `<rect x="${b.x}" y="${P.t}" width="${b.w}" height="${H-P.t-P.b}" fill="transparent" data-i="${i}" class="hit"/>`;
+  });
+  g += `<line class="base" x1="${P.l}" x2="${W-P.r}" y1="${s.y(0)}" y2="${s.y(0)}"/>`;
+  el.innerHTML = `<div class="chart"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${nombre}">${g}</svg><div class="tip"></div></div>` + tablaDatos(xs, [{nombre, valores: vals}], fmtV);
+  const ch = el.querySelector(".chart");
+  ch.querySelectorAll(".hit").forEach(h => {
+    h.addEventListener("mousemove", ev => { const i = +h.dataset.i; tooltip(ch, `<b>${etq(xs[i])}</b>${nombre}: ${fmtV(vals[i])}`, ev); });
+    h.addEventListener("mouseleave", () => ch.querySelector(".tip").style.display = "none");
+  });
+}
+
+// Barras apiladas (edades de cartera), con separación de 2 px entre segmentos
+function apiladas(el, xs, series, fmtY, fmtV){
+  const tot = xs.map((_,i)=>sum(series.map(s=>s.valores[i])));
+  const s = escala(tot);
+  let g = marco(s, xs, fmtY, true);
+  xs.forEach((_,i) => {
+    const b = xBanda(i, xs.length), w = Math.max(3, b.w - 6), x = b.x + (b.w - w)/2;
+    let acc = 0;
+    series.forEach((se,k) => {
+      const v = se.valores[i]; if (v <= 0) return;
+      const yA = s.y(acc), yB = s.y(acc+v); acc += v;
+      const h = Math.max(0, yA - yB - 2);
+      const top = k === series.length-1 || series.slice(k+1).every(z=>z.valores[i]<=0);
+      const r = top ? Math.min(4, h/2) : 0;
+      g += `<path d="M${x},${yA-2}V${yB+r}${r?`Q${x},${yB} ${x+r},${yB}H${x+w-r}Q${x+w},${yB} ${x+w},${yB+r}`:`H${x+w}`}V${yA-2}Z" fill="${se.color}"/>`;
+    });
+    g += `<rect x="${b.x}" y="${P.t}" width="${b.w}" height="${H-P.t-P.b}" fill="transparent" data-i="${i}" class="hit"/>`;
+  });
+  g += `<line class="base" x1="${P.l}" x2="${W-P.r}" y1="${s.y(0)}" y2="${s.y(0)}"/>`;
+  el.innerHTML = leyenda(series) + `<div class="chart"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Cartera por edad">${g}</svg><div class="tip"></div></div>` + tablaDatos(xs, series, fmtV);
+  const ch = el.querySelector(".chart");
+  ch.querySelectorAll(".hit").forEach(h => {
+    h.addEventListener("mousemove", ev => { const i = +h.dataset.i;
+      tooltip(ch, `<b>${etq(xs[i])} · total ${fmtV(tot[i])}</b>` + series.slice().reverse().map(se=>`<div><i style="background:${se.color}"></i>${se.nombre}: ${fmtV(se.valores[i])}</div>`).join(""), ev); });
+    h.addEventListener("mouseleave", () => ch.querySelector(".tip").style.display = "none");
+  });
+}
+const fY = v => (v<0?"−":"") + "$" + fN(Math.abs(v)/1e6, 0) + " M";
+
+// ---------- Vistas ----------
+function tile(lab, val, delta, bueno){
+  const cls = bueno == null ? "" : (bueno ? "bien" : "mal");
+  return `<div class="card tile"><div class="lab">${lab}</div><div class="val">${val}</div><div class="delta ${cls}">${delta}</div></div>`;
+}
+function dTxt(a, b, f, masEsMejor){
+  if (b == null) return {t:"sin comparación", ok:null};
+  const d = a - b; const flecha = d > 0 ? "▲" : d < 0 ? "▼" : "■";
+  return {t: `${flecha} ${f(Math.abs(d))} frente a ${etq(MESES[cmpIdx()])}`, ok: d === 0 ? null : (d > 0) === masEsMejor};
+}
+
+function vResumen(){
+  const i = ci, j = cmpIdx(), b = D.esf[i], bj = j>=0 ? D.esf[j] : null, I = IND[i], Ij = j>=0 ? IND[j] : null;
+  const ejec = ytd(i, k => gastoMes[k]) / sum(D.rubros.map(r => pptoYTD(i, r))) * 100;
+  const tiles = [
+    ["Efectivo disponible", fM(b["Efectivo"]), dTxt(b["Efectivo"], bj&&bj["Efectivo"], fM, true)],
+    ["Cartera de copropietarios", fM(b["Cartera de copropietarios"]), dTxt(b["Cartera de copropietarios"], bj&&bj["Cartera de copropietarios"], fM, false)],
+    ["Razón corriente", fN(I.rc,2), dTxt(I.rc, Ij&&Ij.rc, v=>fN(v,2), true)],
+    ["Días de cartera", fN(I.dc,0), dTxt(I.dc, Ij&&Ij.dc, v=>fN(v,0), false)],
+    ["Recaudo / facturación del mes", fP(I.rec,0), dTxt(I.rec, Ij&&Ij.rec, v=>fN(v,0)+" pp", true)],
+    [`Resultado del ejercicio ${MESES[i].slice(0,4)} (acumulado)`, fM(resultadoYTD(i)), {t: resultadoYTD(i) >= 0 ? "excedente" : "déficit", ok: resultadoYTD(i) >= 0}],
+    ["Ejecución del presupuesto de gastos", fP(ejec,0), {t: "del presupuesto acumulado al corte", ok: ejec <= 100}],
+  ].map(([l,v,d]) => tile(l, v, d.t, d.ok)).join("");
+  const hall = hallazgos(i);
+  document.getElementById("v-resumen").innerHTML = `
+    <div class="grid tiles">${tiles}</div>
+    <div class="grid dos" style="margin-top:12px">
+      <div class="card"><h2>Hallazgos del corte ${etq(MESES[i])}</h2><p class="nota">Se generan con reglas a partir de los datos; el detalle está en la pestaña Alertas.</p>
+        <ul class="hallazgos">${hall.map(h=>`<li>${h}</li>`).join("")}</ul></div>
+      <div class="card"><h2>Efectivo frente a cuentas por pagar</h2><p class="nota">Millones de pesos, saldo al cierre de cada mes.</p><div id="g-res"></div></div>
+    </div>`;
+  const xs = MESES.slice(0, i+1);
+  lineas(document.getElementById("g-res"), xs, [
+    {nombre:"Efectivo", valores: D.esf.slice(0,i+1).map(b=>b["Efectivo"]), color: css("--s1")},
+    {nombre:"Por pagar", valores: D.esf.slice(0,i+1).map(b=>b["Proveedores y cuentas por pagar"]), color: css("--s2")},
+  ], fY, fM);
+}
+
+function hallazgos(i){
+  const out = [], I = IND[i], b = D.esf[i];
+  const a = MESES[i].slice(0,4);
+  out.push(`El resultado acumulado de ${a} es <b>${fM(resultadoYTD(i))}</b>: los ingresos ${resultadoYTD(i)>=0?"cubren":"no cubren"} los gastos causados más la apropiación del fondo de imprevistos.`);
+  out.push(`La razón corriente es <b>${fN(I.rc,2)}</b>, pero el efectivo solo alcanza para <b>${fN(I.cob*30,0)} días</b> de gasto: la liquidez depende de recuperar cartera.`);
+  out.push(`El <b>${fP(I.m90,0)}</b> de la cartera tiene más de 90 días; ahí se concentra el riesgo de recuperación.`);
+  const sobre = D.rubros.map(r => ({r, e: ytd(i, k => D.er[k][r]) / pptoYTD(i, r) * 100})).filter(x => x.e > 105).sort((x,y)=>y.e-x.e);
+  if (sobre.length) out.push(`Rubros por encima del presupuesto acumulado: ${sobre.map(x=>`<b>${x.r}</b> (${fP(x.e,0)})`).join(", ")}.`);
+  return out;
+}
+
+function filaEF(nombre, v, vc, cls=""){
+  const d = vc==null ? null : v - vc, p = (vc && Math.sign(v) === Math.sign(vc)) ? d / Math.abs(vc) * 100 : null;
+  return `<tr class="${cls}"><td>${nombre}</td><td class="n">${fM(v)}</td><td class="n">${vc==null?"—":fM(vc)}</td><td class="n">${d==null?"—":fM(d)}</td><td class="n">${p==null||!isFinite(p)?"—":fP(p,1)}</td></tr>`;
+}
+function vEF(){
+  const i = ci, j = cmpIdx(), b = D.esf[i], bj = j>=0 ? D.esf[j] : null, g = k => bj ? bj[k] : null;
+  const act = ["Efectivo","Cartera de copropietarios","Intereses de mora por cobrar","Anticipos a proveedores"];
+  const pas = ["Proveedores y cuentas por pagar","Anticipos de copropietarios","Intereses de mora diferidos"];
+  const pat = ["Excedentes de ejercicios anteriores","Fondo de imprevistos","Resultado del ejercicio"];
+  const S = (ks, o) => o ? sum(ks.map(k=>o[k])) : null;
+  const cab = `<thead><tr><th></th><th class="n">${etq(MESES[i])}</th><th class="n">${j>=0?etq(MESES[j]):"—"}</th><th class="n">Variación</th><th class="n">%</th></tr></thead>`;
+  const esf = `<table>${cab}<tbody>
+    <tr class="sub"><td colspan="5">Activo</td></tr>${act.map(k=>filaEF(k,b[k],g(k))).join("")}${filaEF("Total activo",S(act,b),S(act,bj),"tot")}
+    <tr class="sub"><td colspan="5">Pasivo</td></tr>${pas.map(k=>filaEF(k,b[k],g(k))).join("")}${filaEF("Total pasivo",S(pas,b),S(pas,bj),"tot")}
+    <tr class="sub"><td colspan="5">Patrimonio</td></tr>${pat.map(k=>filaEF(k,b[k],g(k))).join("")}${filaEF("Total patrimonio",S(pat,b),S(pat,bj),"tot")}
+    ${filaEF("Pasivo + patrimonio",S(pas,b)+S(pat,b),bj?S(pas,bj)+S(pat,bj):null,"tot")}
+  </tbody></table>`;
+  // Estado de resultados acumulado del año, frente al mismo período del año anterior
+  const a = MESES[i].slice(0,4), m = +MESES[i].slice(5);
+  const iAnt = MESES.indexOf(`${+a-1}-${String(m).padStart(2,"0")}`);
+  const acum = (idx, k) => idx<0 ? null : ytd(idx, q => D.er[q][k]);
+  const ing = ["Cuotas de administración","Intereses de mora recaudados"];
+  const gas = D.rubros.concat(["Apropiación fondo de imprevistos"]);
+  const tI = idx => idx<0?null:sum(ing.map(k=>acum(idx,k))), tG = idx => idx<0?null:sum(gas.map(k=>acum(idx,k)));
+  const cabER = `<thead><tr><th></th><th class="n">ene–${NOM_MES[m-1]} ${a}</th><th class="n">ene–${NOM_MES[m-1]} ${+a-1}</th><th class="n">Variación</th><th class="n">%</th></tr></thead>`;
+  const er = `<table>${cabER}<tbody>
+    <tr class="sub"><td colspan="5">Ingresos</td></tr>${ing.map(k=>filaEF(k,acum(i,k),acum(iAnt,k))).join("")}${filaEF("Total ingresos",tI(i),tI(iAnt),"tot")}
+    <tr class="sub"><td colspan="5">Gastos</td></tr>${gas.map(k=>filaEF(k,acum(i,k),acum(iAnt,k))).join("")}${filaEF("Total gastos",tG(i),tG(iAnt),"tot")}
+    ${filaEF("Excedente (déficit)",tI(i)-tG(i),iAnt<0?null:tI(iAnt)-tG(iAnt),"tot")}
+  </tbody></table>`;
+  document.getElementById("v-ef").innerHTML = `<div class="grid dos">
+    <div class="card"><h2>Estado de situación financiera</h2><p class="nota">Saldos al corte. Cuadra por construcción: el total del activo es igual al pasivo más el patrimonio.</p><div class="tabla">${esf}</div></div>
+    <div class="card"><h2>Estado de resultados acumulado</h2><p class="nota">Del 1 de enero al corte, frente al mismo período del año anterior.</p><div class="tabla">${er}</div></div></div>`;
+}
+
+function vFlujo(){
+  const i = ci, xs = MESES.slice(0,i+1), f = D.flujo[i];
+  const comp = Object.entries(f).filter(([k])=>k!=="saldo_final");
+  const ini = i>0 ? D.flujo[i-1].saldo_final : D.esf[0]["Efectivo"] - IND[0].neto;
+  document.getElementById("v-flujo").innerHTML = `<div class="grid dos">
+    <div class="card"><h2>Flujo neto de caja por mes</h2><p class="nota">Entradas menos salidas, millones de pesos. Azul: el mes generó caja; naranja: la consumió.</p><div id="g-neto"></div></div>
+    <div class="card"><h2>Saldo de efectivo al cierre</h2><p class="nota">Millones de pesos. La línea punteada marca el colchón mínimo de operación ($ 18 M).</p><div id="g-saldo"></div></div>
+    <div class="card"><h2>Flujo de caja de ${etq(MESES[i])}</h2><p class="nota">Método directo: lo que entró y salió del banco en el mes.</p><div class="tabla"><table><tbody>
+      <tr class="sub"><td>Saldo inicial</td><td class="n">${fM(ini)}</td></tr>
+      ${comp.map(([k,v])=>`<tr><td>${k}</td><td class="n">${fM(v)}</td></tr>`).join("")}
+      <tr class="tot"><td>Flujo neto del mes</td><td class="n">${fM(IND[i].neto)}</td></tr>
+      <tr class="tot"><td>Saldo final</td><td class="n">${fM(f.saldo_final)}</td></tr>
+      <tr><td>Control: saldo final contra el efectivo del balance</td><td class="n">${Math.abs(f.saldo_final - D.esf[i]["Efectivo"])<2 ? "✓ cuadra" : "✗ diferencia"}</td></tr>
+    </tbody></table></div></div></div>`;
+  conMargen(14, () => barras(document.getElementById("g-neto"), xs, IND.slice(0,i+1).map(x=>x.neto), "Flujo neto", fY, fM, css("--s1"), css("--s2")));
+  lineas(document.getElementById("g-saldo"), xs, [{nombre:"Efectivo", valores: D.flujo.slice(0,i+1).map(f=>f.saldo_final), color: css("--s1")}], fY, fM, 18e6);
+}
+
+function vLiq(){
+  const i = ci, xs = MESES.slice(0,i+1), I = IND.slice(0,i+1);
+  document.getElementById("v-liq").innerHTML = `<div class="grid dos">
+    <div class="card"><h2>Razón corriente y prueba ácida</h2><p class="nota">Veces. Por debajo de 1, los activos corrientes no alcanzan para cubrir el pasivo corriente.</p><div id="g-rc"></div></div>
+    <div class="card"><h2>Días de cartera frente a días de proveedores</h2><p class="nota">Si se cobra más lento de lo que se paga, la caja se estrecha.</p><div id="g-dias"></div></div>
+    <div class="card"><h2>Cómo se calcula</h2><div class="tabla"><table><tbody>
+      <tr><td>Razón corriente</td><td>(efectivo + cartera + anticipos a proveedores) ÷ (cuentas por pagar + anticipos de copropietarios)</td></tr>
+      <tr><td>Prueba ácida</td><td>(efectivo + cartera) ÷ pasivo corriente</td></tr>
+      <tr><td>Días de cartera</td><td>cartera ÷ facturación del mes × 30</td></tr>
+      <tr><td>Días de proveedores</td><td>cuentas por pagar ÷ gasto promedio de los últimos 3 meses × 30</td></tr>
+      <tr><td>Meses de cobertura</td><td>efectivo ÷ gasto promedio de los últimos 3 meses</td></tr>
+    </tbody></table></div><p class="nota" style="margin-top:8px">Los intereses de mora por cobrar se excluyen: su contrapartida es un ingreso diferido y no son liquidez real hasta que se recaudan.</p></div>
+    <div class="card"><h2>Meses de cobertura del efectivo</h2><p class="nota">Cuántos meses de gasto se pagan con el efectivo disponible.</p><div id="g-cob"></div></div></div>`;
+  lineas(document.getElementById("g-rc"), xs, [
+    {nombre:"Razón corriente", valores: I.map(x=>x.rc), color: css("--s1")},
+    {nombre:"Prueba ácida", valores: I.map(x=>x.pa), color: css("--s2")}], v=>fN(v,1), v=>fN(v,2), 1);
+  lineas(document.getElementById("g-dias"), xs, [
+    {nombre:"Días cartera", valores: I.map(x=>x.dc), color: css("--s1")},
+    {nombre:"Días proveedores", valores: I.map(x=>x.dp), color: css("--s2")}], v=>fN(v,0), v=>fN(v,0)+" días");
+  lineas(document.getElementById("g-cob"), xs, [{nombre:"Cobertura", valores: I.map(x=>x.cob), color: css("--s1")}], v=>fN(v,1), v=>fN(v,2)+" meses");
+}
+
+function vCartera(){
+  const i = ci, xs = MESES.slice(0,i+1), E = D.cartera_edad.slice(0,i+1);
+  const nombres = ["0–30 días","31–60 días","61–90 días","Más de 90 días"], col = ["--o1","--o2","--o3","--o4"];
+  const ultimo = i === MESES.length-1;
+  const top = D.unidades.slice(0,10);
+  document.getElementById("v-cartera").innerHTML = `<div class="grid dos">
+    <div class="card"><h2>Cartera por edad de la deuda</h2><p class="nota">Millones de pesos. Los tonos más oscuros son deuda más antigua.</p><div id="g-edad"></div></div>
+    <div class="card"><h2>Recaudo frente a facturación</h2><p class="nota">Porcentaje del mes. Por encima de 100 %, se recuperó deuda atrasada o se recibieron pagos anticipados.</p><div id="g-rec"></div></div>
+    <div class="card"><h2>Unidades con mayor saldo</h2><p class="nota">${ultimo ? "Al último corte. Identificadores de unidad ficticios." : "El detalle por unidad solo está disponible al último corte (" + etq(MESES[MESES.length-1]) + ")."}</p>
+      ${ultimo ? `<div class="tabla"><table><thead><tr><th>Unidad</th><th class="n">Saldo</th><th class="n">Más de 90 días</th><th class="n">% del total</th></tr></thead><tbody>${
+        top.map(u=>`<tr><td>${u.unidad}</td><td class="n">${fM(u.saldo)}</td><td class="n">${fM(u.edad[3])}</td><td class="n">${fP(u.saldo/D.esf[i]["Cartera de copropietarios"]*100)}</td></tr>`).join("")
+      }</tbody></table></div><p class="nota" style="margin-top:8px">Las 10 unidades concentran el ${fP(sum(top.map(u=>u.saldo))/D.esf[i]["Cartera de copropietarios"]*100,0)} de la cartera: la gestión de cobro se puede priorizar.</p>` : ""}</div></div>`;
+  conMargen(14, () => apiladas(document.getElementById("g-edad"), xs, nombres.map((n,k)=>({nombre:n, valores: E.map(e=>e[k]), color: css(col[k])})), fY, fM));
+  lineas(document.getElementById("g-rec"), xs, [{nombre:"Recaudo", valores: IND.slice(0,i+1).map(x=>x.rec), color: css("--s1")}], v=>fN(v,0)+"%", v=>fP(v,1), 100);
+}
+
+function vPpto(){
+  const i = ci, a = MESES[i].slice(0,4);
+  const filas = D.rubros.map(r => { const p = pptoYTD(i,r), e = ytd(i, k=>D.er[k][r]); return {r, p, e, pct: e/p*100}; }).sort((x,y)=>y.pct-x.pct);
+  const max = Math.max(...filas.flatMap(f=>[f.p,f.e]));
+  const est = p => p > 105 ? `<span class="sev alta">Sobreejecutado</span>` : p > 100 ? `<span class="sev media">Al límite</span>` : `<span class="sev baja">Dentro</span>`;
+  const barra = f => `<div style="position:relative;height:18px;background:var(--surface-2);border-radius:4px" title="Presupuesto ${fM(f.p)} · Ejecutado ${fM(f.e)}">
+      <div style="position:absolute;left:0;top:3px;height:12px;width:${f.e/max*100}%;background:var(--s1);border-radius:0 4px 4px 0"></div>
+      <div style="position:absolute;left:${f.p/max*100}%;top:0;width:2px;height:18px;background:var(--text)"></div></div>`;
+  const tP = sum(filas.map(f=>f.p)), tE = sum(filas.map(f=>f.e));
+  document.getElementById("v-ppto").innerHTML = `<div class="card"><h2>Presupuesto frente a ejecución, acumulado ene–${NOM_MES[+MESES[i].slice(5)-1]} ${a}</h2>
+    <p class="nota">La barra azul es lo ejecutado; la línea vertical, el presupuesto acumulado al corte (presupuesto anual ÷ 12 × meses transcurridos). Ordenado por porcentaje de ejecución.</p>
+    <div class="tabla"><table><thead><tr><th>Rubro</th><th style="width:34%">Ejecución</th><th class="n">Presupuesto</th><th class="n">Ejecutado</th><th class="n">%</th><th>Estado</th></tr></thead><tbody>
+    ${filas.map(f=>`<tr><td>${f.r}</td><td>${barra(f)}</td><td class="n">${fM(f.p)}</td><td class="n">${fM(f.e)}</td><td class="n">${fP(f.pct,0)}</td><td>${est(f.pct)}</td></tr>`).join("")}
+    <tr class="tot"><td>Total gastos</td><td></td><td class="n">${fM(tP)}</td><td class="n">${fM(tE)}</td><td class="n">${fP(tE/tP*100,0)}</td><td>${est(tE/tP*100)}</td></tr>
+    </tbody></table></div></div>`;
+}
+
+function alertas(i){
+  const out = [];
+  const a = (sev, tit, txt) => out.push({sev, tit, txt});
+  // 1. Pagos duplicados: mismo proveedor, mismo valor, mismo mes
+  const vistos = {};
+  D.pagos.filter(p => MESES.indexOf(p.mes) <= i).forEach(p => { const k = p.mes+"|"+p.proveedor+"|"+p.valor; vistos[k] = (vistos[k]||0) + 1; });
+  Object.entries(vistos).filter(([,n])=>n>1).forEach(([k,n]) => { const [m,pr,v] = k.split("|");
+    a("alta", "Posible pago duplicado", `${pr}: ${n} pagos de ${fM(+v)} en ${etq(m)}. Verificar con el soporte y, si se confirma, gestionar el reintegro.`); });
+  // 2. Gasto atípico: el mes supera la media + 2 desviaciones de los 12 meses anteriores
+  D.rubros.forEach(r => {
+    const hist = D.er.slice(Math.max(0,i-12), i).map(e=>e[r]); if (hist.length < 6) return;
+    const mu = sum(hist)/hist.length, sd = Math.sqrt(sum(hist.map(x=>(x-mu)**2))/(hist.length-1)), v = D.er[i][r];
+    if (sd > 0 && v > mu + 2*sd && v > mu*1.10) a("media", `Gasto atípico en ${r}`, `${fM(v)} en ${etq(MESES[i])}, frente a un promedio de ${fM(mu)} en los meses anteriores (más de 2 desviaciones estándar y más de 10 % por encima). Revisar la causa y si está presupuestado.`);
+  });
+  const I = IND[i];
+  if (I.cob < 0.5) a("alta", "Efectivo por debajo de medio mes de gasto", `El efectivo cubre ${fN(I.cob*30,0)} días de gasto. Riesgo de atrasar pagos a proveedores.`);
+  if (I.rc < 1) a("alta", "Razón corriente menor que 1", `${fN(I.rc,2)}: el activo corriente no alcanza para el pasivo corriente.`);
+  if (I.rec < 92) a("media", "Recaudo bajo en el mes", `Se recaudó el ${fP(I.rec,0)} de lo facturado.`);
+  if (I.m90 > 50) a("media", "Cartera concentrada en más de 90 días", `El ${fP(I.m90,0)} de la cartera supera los 90 días. Evaluar cobro prejurídico.`);
+  if (I.dp > 45) a("baja", "Pago lento a proveedores", `${fN(I.dp,0)} días de proveedores. Puede afectar la relación con contratistas.`);
+  D.rubros.forEach(r => { const e = ytd(i, k=>D.er[k][r]) / pptoYTD(i,r) * 100;
+    if (e > 105) a("media", `Sobreejecución presupuestal: ${r}`, `Va en el ${fP(e,0)} del presupuesto acumulado.`); });
+  const orden = {alta:0, media:1, baja:2};
+  return out.sort((x,y)=>orden[x.sev]-orden[y.sev]);
+}
+function vAlertas(){
+  const al = alertas(ci), et = {alta:"Alta", media:"Media", baja:"Baja"};
+  document.getElementById("v-alertas").innerHTML = `<div class="card"><h2>Alertas al corte ${etq(MESES[ci])}</h2>
+    <p class="nota">Reglas automáticas: pagos duplicados, gasto atípico (más de 2 desviaciones estándar), liquidez, recaudo, edad de la cartera y ejecución presupuestal. Una alerta es una señal para revisar, no una conclusión.</p>
+    ${al.length ? al.map(x=>`<div class="alerta"><span class="sev ${x.sev}">${et[x.sev]}</span><span class="tit">${x.tit}</span><p>${x.txt}</p></div>`).join("") : "<p>Sin alertas en este corte.</p>"}</div>`;
+}
+
+function vMet(){
+  document.getElementById("v-met").innerHTML = `<div class="card met"><h2>Qué es esta página</h2>
+    <p>Es una demostración pública de un tablero de control financiero que construí para el Consejo de Administración de una copropiedad. La versión real lee el auxiliar contable del conjunto y genera los estados financieros, el flujo de caja, los indicadores de liquidez, la cartera por edades, la ejecución presupuestal y alertas de control. Sus datos no se publican.</p>
+    <p><b>Todo lo que se ve aquí es ficticio.</b> Las 240 unidades, los proveedores y las cifras se simulan con una semilla fija.</p>
+    <h2 style="margin-top:14px">Cómo se construyen los datos</h2>
+    <ul>
+      <li><b>Partida doble.</b> Cada mes se registran la facturación, el recaudo, los intereses de mora, los gastos causados, los pagos y los anticipos. El balance cuadra por construcción y el flujo de caja reconcilia con el efectivo del balance; el generador lo verifica con aserciones.</li>
+      <li><b>Cartera unidad por unidad.</b> Cada unidad tiene un perfil de pago (puntual, irregular, morosa o crítica). La deuda envejece mes a mes y los pagos cancelan primero lo más antiguo; así salen las edades de la cartera.</li>
+      <li><b>Gastos con tendencia y ruido.</b> Ocho rubros con crecimiento anual, estacionalidad en la energía y volatilidad distinta. Se inyectan a propósito una reparación mayor (may-26) y un pago duplicado (ago-26) para mostrar las alertas.</li>
+      <li><b>Presupuesto.</b> Anual por rubro, repartido en doceavas para comparar con lo ejecutado al corte.</li>
+    </ul>
+    <h2 style="margin-top:14px">Herramientas</h2>
+    <p>Python para generar y validar los datos; HTML, CSS y JavaScript sin librerías externas para la página (gráficos en SVG). Paleta de colores validada para daltonismo, con modo oscuro y tabla de datos en cada gráfico.</p>
+    <p><a href="https://github.com/emartelog/portafolio-datos-co/tree/master/demo-tablero-financiero">Ver el código fuente</a></p></div>`;
+}
+
+// ---------- Navegación ----------
+const VISTAS = [["resumen","Resumen",vResumen],["ef","Estados financieros",vEF],["flujo","Flujo de caja",vFlujo],["liq","Liquidez",vLiq],
+  ["cartera","Cartera",vCartera],["ppto","Presupuesto",vPpto],["alertas","Alertas",vAlertas],["met","Metodología",vMet]];
+let activa = "resumen";
+function pintar(){ VISTAS.find(v=>v[0]===activa)[2](); }
+const tabs = document.getElementById("tabs");
+VISTAS.forEach(([id,nom]) => { const b = document.createElement("button"); b.textContent = nom; b.setAttribute("role","tab"); b.dataset.id = id;
+  b.onclick = () => { activa = id; document.querySelectorAll(".tabs button").forEach(x=>x.setAttribute("aria-selected", x.dataset.id===id));
+    document.querySelectorAll("section.vista").forEach(s=>s.classList.toggle("activa", s.id==="v-"+id)); pintar(); };
+  tabs.appendChild(b); });
+const sel = document.getElementById("corte");
+MESES.forEach((m,i) => { const o = document.createElement("option"); o.value = i; o.textContent = etq(m); sel.appendChild(o); });
+sel.value = ci; sel.onchange = () => { ci = +sel.value; pintar(); };
+document.getElementById("comp").onchange = e => { modo = e.target.value; pintar(); };
+const temas = ["auto","light","dark"], nomT = {auto:"automático", light:"claro", dark:"oscuro"}; let ti = 0;
+document.getElementById("tema").onclick = e => { ti = (ti+1)%3; const t = temas[ti];
+  if (t==="auto") document.documentElement.removeAttribute("data-theme"); else document.documentElement.setAttribute("data-theme", t);
+  e.target.textContent = "Tema: " + nomT[t]; pintar(); };
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", pintar);
+tabs.firstChild.click();
+</script>
+</body>
+</html>
