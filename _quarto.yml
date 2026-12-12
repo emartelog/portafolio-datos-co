@@ -1,6 +1,8 @@
 project:
   type: website
   output-dir: _site
+  resources:
+    - demo-tablero-financiero/index.html
 
 website:
   title: "Portafolio — Ciencia de Datos Colombia"
