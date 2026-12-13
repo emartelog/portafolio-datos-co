@@ -14,7 +14,7 @@ Demostración pública de un tablero que construí para el Consejo de Administra
 - **Ingresos:** facturación frente a recaudo, ingresos por concepto y comparación con el mismo período del año anterior.
 - **Proveedores:** pagos por proveedor en los últimos 12 meses, concentración, cuentas por pagar, días de proveedores y marca de posibles pagos duplicados.
 - **Presupuesto:** ejecución acumulada por rubro con semáforo (icono y texto).
-- **Alertas:** pagos duplicados, gasto atípico, tendencias sostenidas del gasto (último trimestre más de 15 % por encima del mismo trimestre del año anterior, tres meses seguidos), deterioro de la liquidez y de la cartera, recaudo y sobreejecución presupuestal (agrupada en una sola alerta).
+- **Alertas:** pagos duplicados, gasto atípico, tendencias sostenidas del gasto (último trimestre más de 15 % por encima del mismo trimestre del año anterior, tres meses seguidos), deterioro de la liquidez, deterioro acelerado de la cartera (la de más de 90 días sube 3 puntos o más en tres meses y más rápido que en los tres anteriores), recaudo y sobreejecución presupuestal (agrupada en una sola alerta).
 
 ## Archivos
 

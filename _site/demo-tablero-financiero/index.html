@@ -539,7 +539,9 @@ function alertas(i){
   if (I.rc < 1) a("alta", "Razón corriente menor que 1", `${fN(I.rc,2)}: el activo corriente no alcanza para el pasivo corriente.`);
   if (I.rec < 92) a("media", "Recaudo bajo en el mes", `Se recaudó el ${fP(I.rec,0)} de lo facturado.`);
   if (I.m90 > 50) a("media", "Cartera concentrada en más de 90 días", `El ${fP(I.m90,0)} de la cartera supera los 90 días. Evaluar cobro prejurídico.`);
-  if (i >= 6 && I.m90 - IND[i-6].m90 > 5) a("media", "Deterioro sostenido de la cartera", `La cartera de más de 90 días pasó del ${fP(IND[i-6].m90,0)} al ${fP(I.m90,0)} del total en seis meses.`);
+  // Deterioro acelerado: la cartera de más de 90 días sube 3 pp o más en tres meses, y más rápido que en los tres meses anteriores
+  if (i >= 6) { const r = I.m90 - IND[i-3].m90, p = IND[i-3].m90 - IND[i-6].m90;
+    if (r >= 3 && r > p + 1) a("media", "Deterioro acelerado de la cartera", `La cartera de más de 90 días subió ${fN(r,1)} puntos en los últimos tres meses (del ${fP(IND[i-3].m90,1)} al ${fP(I.m90,1)} del total), frente a ${fN(p,1)} puntos en los tres meses anteriores. Revisar la gestión de cobro.`); }
   if (i >= 6 && I.cob < IND[i-6].cob * 0.7) a("media", "Liquidez en deterioro", `El efectivo pasó de cubrir ${fN(IND[i-6].cob*30,0)} a ${fN(I.cob*30,0)} días de gasto en seis meses.`);
   if (I.dp > 45) a("baja", "Pago lento a proveedores", `${fN(I.dp,0)} días de proveedores. Puede afectar la relación con contratistas.`);
   const sobre = D.rubros.map(r => ({r, e: ytd(i, k=>D.er[k][r]) / pptoYTD(i,r) * 100})).filter(x => x.e > 105).sort((x,y)=>y.e-x.e);
@@ -551,7 +553,7 @@ function alertas(i){
 function vAlertas(){
   const al = alertas(ci), et = {alta:"Alta", media:"Media", baja:"Baja"};
   document.getElementById("v-alertas").innerHTML = `<div class="card"><h2>Alertas al corte ${etq(MESES[ci])}</h2>
-    <p class="nota">Reglas automáticas: pagos duplicados, gasto atípico (más de 2 desviaciones estándar), tendencias sostenidas del gasto, deterioro de la liquidez y de la cartera, recaudo y ejecución presupuestal. Una alerta es una señal para revisar, no una conclusión.</p>
+    <p class="nota">Reglas automáticas: pagos duplicados, gasto atípico (más de 2 desviaciones estándar), tendencias sostenidas del gasto, deterioro de la liquidez, deterioro acelerado de la cartera, recaudo y ejecución presupuestal. Una alerta es una señal para revisar, no una conclusión.</p>
     ${al.length ? al.map(x=>`<div class="alerta"><span class="sev ${x.sev}">${et[x.sev]}</span><span class="tit">${x.tit}</span><p>${x.txt}</p></div>`).join("") : "<p>Sin alertas en este corte.</p>"}</div>`;
 }
 
