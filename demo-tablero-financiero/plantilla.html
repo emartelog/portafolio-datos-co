@@ -542,8 +542,9 @@ function alertas(i){
   if (i >= 6 && I.m90 - IND[i-6].m90 > 5) a("media", "Deterioro sostenido de la cartera", `La cartera de más de 90 días pasó del ${fP(IND[i-6].m90,0)} al ${fP(I.m90,0)} del total en seis meses.`);
   if (i >= 6 && I.cob < IND[i-6].cob * 0.7) a("media", "Liquidez en deterioro", `El efectivo pasó de cubrir ${fN(IND[i-6].cob*30,0)} a ${fN(I.cob*30,0)} días de gasto en seis meses.`);
   if (I.dp > 45) a("baja", "Pago lento a proveedores", `${fN(I.dp,0)} días de proveedores. Puede afectar la relación con contratistas.`);
-  D.rubros.forEach(r => { const e = ytd(i, k=>D.er[k][r]) / pptoYTD(i,r) * 100;
-    if (e > 105) a("media", `Sobreejecución presupuestal: ${r}`, `Va en el ${fP(e,0)} del presupuesto acumulado.`); });
+  const sobre = D.rubros.map(r => ({r, e: ytd(i, k=>D.er[k][r]) / pptoYTD(i,r) * 100})).filter(x => x.e > 105).sort((x,y)=>y.e-x.e);
+  if (sobre.length) a("media", sobre.length === 1 ? `Sobreejecución presupuestal: ${sobre[0].r}` : `Sobreejecución presupuestal en ${sobre.length} rubros`,
+    `Por encima del 105 % del presupuesto acumulado: ${sobre.map(x=>`${x.r} (${fP(x.e,1)})`).join(", ")}. El detalle está en la pestaña Presupuesto.`);
   const orden = {alta:0, media:1, baja:2};
   return out.sort((x,y)=>orden[x.sev]-orden[y.sev]);
 }
