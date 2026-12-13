@@ -5,7 +5,7 @@ Análisis estadísticos automatizados sobre temas económicos y sociales usando 
 **Autor:** Efrain Martelo Gomez  
 **Contacto:** efrainmartelo@gmail.com  
 **Sitio web:** [emartelog.github.io/portafolio-datos-co]
-**Demo:** [Tablero de control financiero para propiedad horizontal (datos ficticios)](https://emartelog.github.io/portafolio-datos-co/demo-tablero-financiero/) · [código](demo-tablero-financiero/)
+**Demo:** [Panel de control financiero para propiedad horizontal (datos ficticios)](https://emartelog.github.io/portafolio-datos-co/demo-tablero-financiero/) · [código](demo-tablero-financiero/)
 
 ---
 

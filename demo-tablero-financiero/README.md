@@ -1,8 +1,8 @@
-# Tablero de control financiero para propiedad horizontal (demo)
+# Panel de control financiero para propiedad horizontal (demo)
 
 **Todos los datos de esta carpeta son ficticios.** Las 240 unidades, los proveedores y las cifras se generan por simulación con una semilla fija.
 
-Demostración pública de un tablero que construí para el Consejo de Administración de una copropiedad. La versión real lee el auxiliar contable del conjunto; sus datos no se publican.
+Demostración pública de un panel que construí para el Consejo de Administración de una copropiedad. La versión real lee el auxiliar contable del conjunto; sus datos no se publican.
 
 ## Qué muestra
 
