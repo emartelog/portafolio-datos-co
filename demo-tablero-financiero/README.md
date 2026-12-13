@@ -11,8 +11,10 @@ Demostración pública de un tablero que construí para el Consejo de Administra
 - **Flujo de caja:** método directo, flujo neto mensual y saldo de efectivo, con conciliación contra el balance.
 - **Liquidez:** razón corriente, prueba ácida, días de cartera frente a días de proveedores y meses de cobertura del efectivo.
 - **Cartera:** edades de la deuda, recaudo frente a facturación y unidades con mayor saldo.
+- **Ingresos:** facturación frente a recaudo, ingresos por concepto y comparación con el mismo período del año anterior.
+- **Proveedores:** pagos por proveedor en los últimos 12 meses, concentración, cuentas por pagar, días de proveedores y marca de posibles pagos duplicados.
 - **Presupuesto:** ejecución acumulada por rubro con semáforo (icono y texto).
-- **Alertas:** pagos duplicados, gasto atípico, liquidez, recaudo, edad de la cartera y sobreejecución.
+- **Alertas:** pagos duplicados, gasto atípico, tendencias sostenidas del gasto (último trimestre más de 15 % por encima del mismo trimestre del año anterior, tres meses seguidos), deterioro de la liquidez y de la cartera, recaudo y sobreejecución.
 
 ## Archivos
 

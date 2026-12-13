@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Tablero de control financiero · Propiedad horizontal (demo con datos ficticios)</title>
-<meta name="description" content="Demostración de un tablero de control financiero para propiedad horizontal: estados financieros, flujo de caja, liquidez, cartera, presupuesto y alertas. Datos ficticios.">
+<meta name="description" content="Demostración de un tablero de control financiero para propiedad horizontal: estados financieros, flujo de caja, liquidez, cartera, ingresos, proveedores, presupuesto y alertas. Datos ficticios.">
 <style>
 :root{
   color-scheme:light;
@@ -101,7 +101,7 @@ footer a,.card a{color:var(--accent)}
 <header class="top"><div class="wrap">
   <span class="demo">DEMO · DATOS FICTICIOS</span>
   <h1>Tablero de control financiero · Propiedad horizontal</h1>
-  <p>Conjunto Residencial Demo (240 unidades, ficticio) · Estados financieros, flujo de caja, liquidez, cartera, presupuesto y alertas</p>
+  <p>Conjunto Residencial Demo (240 unidades, ficticio) · Estados financieros, flujo de caja, liquidez, cartera, ingresos, proveedores, presupuesto y alertas</p>
   <p>Elaborado por Efraín Martelo Gómez · Economista, Magíster en Estadística Aplicada</p>
 </div></header>
 <div class="barra"><div class="wrap">
@@ -121,6 +121,8 @@ footer a,.card a{color:var(--accent)}
   <section class="vista" id="v-flujo"></section>
   <section class="vista" id="v-liq"></section>
   <section class="vista" id="v-cartera"></section>
+  <section class="vista" id="v-ing"></section>
+  <section class="vista" id="v-prov"></section>
   <section class="vista" id="v-ppto"></section>
   <section class="vista" id="v-alertas"></section>
   <section class="vista" id="v-met"></section>
@@ -291,7 +293,8 @@ function tile(lab, val, delta, bueno){
 }
 function dTxt(a, b, f, masEsMejor){
   if (b == null) return {t:"sin comparación", ok:null};
-  const d = a - b; const flecha = d > 0 ? "▲" : d < 0 ? "▼" : "■";
+  let d = a - b; if (f(Math.abs(d)) === f(0)) d = 0;
+  const flecha = d > 0 ? "▲" : d < 0 ? "▼" : "■";
   return {t: `${flecha} ${f(Math.abs(d))} frente a ${etq(MESES[cmpIdx()])}`, ok: d === 0 ? null : (d > 0) === masEsMejor};
 }
 
@@ -441,6 +444,72 @@ function vPpto(){
     </tbody></table></div></div>`;
 }
 
+function vIng(){
+  const i = ci, j = cmpIdx(), a = MESES[i].slice(0,4), I = IND[i], Ij = j>=0 ? IND[j] : null;
+  const conceptos = Object.keys(D.er[0]).filter(k => !D.rubros.includes(k) && !k.startsWith("Apropiación"));
+  const hayAnt = i >= 12;
+  const filas = conceptos.map(c => { const m = D.er[i][c], y = ytd(i, k=>D.er[k][c]), yp = hayAnt ? ytd(i-12, k=>D.er[k][c]) : null;
+    return {c, m, y, yp, v: yp ? (y/yp-1)*100 : null}; });
+  const T = {m: sum(filas.map(f=>f.m)), y: sum(filas.map(f=>f.y)), yp: hayAnt ? sum(filas.map(f=>f.yp)) : null};
+  T.v = T.yp ? (T.y/T.yp-1)*100 : null;
+  const per = `ene–${NOM_MES[+MESES[i].slice(5)-1]}`;
+  const tiles = [
+    ["Facturado en el mes", fM(D.facturado[i]), dTxt(D.facturado[i], j>=0 ? D.facturado[j] : null, fM, true)],
+    ["Recaudado en el mes", fM(D.recaudo[i]), dTxt(D.recaudo[i], j>=0 ? D.recaudo[j] : null, fM, true)],
+    ["Recaudo / facturación del mes", fP(I.rec,0), dTxt(I.rec, Ij&&Ij.rec, v=>fN(v,0)+" pp", true)],
+    [`Ingresos ${per} ${a}`, fM(T.y), T.v==null ? {t:"sin año anterior para comparar", ok:null} : {t:`${T.v>=0?"▲":"▼"} ${fP(Math.abs(T.v),1)} frente a ${per} ${+a-1}`, ok: T.v >= 0}],
+  ].map(([l,v,d]) => tile(l, v, d.t, d.ok)).join("");
+  const fila = f => `<tr><td>${f.c}</td><td class="n">${fM(f.m)}</td><td class="n">${fM(f.y)}</td><td class="n">${f.yp==null?"—":fM(f.yp)}</td><td class="n">${f.v==null?"—":fP(f.v,1)}</td></tr>`;
+  document.getElementById("v-ing").innerHTML = `<div class="grid tiles">${tiles}</div>
+    <div class="grid dos" style="margin-top:12px">
+    <div class="card"><h2>Facturación frente a recaudo</h2><p class="nota">Millones de pesos por mes. La distancia entre las dos líneas es lo que se queda en cartera.</p><div id="g-fac"></div></div>
+    <div class="card"><h2>Ingresos por concepto</h2><p class="nota">Ingresos causados según el estado de resultados, comparados con el mismo período del año anterior.</p>
+      <div class="tabla"><table><thead><tr><th>Concepto</th><th class="n">${etq(MESES[i])}</th><th class="n">${per} ${a}</th><th class="n">${per} ${+a-1}</th><th class="n">Variación</th></tr></thead><tbody>
+      ${filas.map(fila).join("")}
+      <tr class="tot"><td>Total ingresos</td><td class="n">${fM(T.m)}</td><td class="n">${fM(T.y)}</td><td class="n">${T.yp==null?"—":fM(T.yp)}</td><td class="n">${T.v==null?"—":fP(T.v,1)}</td></tr>
+      </tbody></table></div>
+      <p class="nota" style="margin-top:8px">Recaudo acumulado ${per} ${a}: ${fM(ytd(i,k=>D.recaudo[k]))}, el ${fP(ytd(i,k=>D.recaudo[k])/ytd(i,k=>D.facturado[k])*100,0)} de lo facturado en el mismo período.</p></div></div>`;
+  const xs = MESES.slice(0,i+1);
+  lineas(document.getElementById("g-fac"), xs, [
+    {nombre:"Facturado", valores: D.facturado.slice(0,i+1), color: css("--s1")},
+    {nombre:"Recaudado", valores: D.recaudo.slice(0,i+1), color: css("--s2")}], fY, fM);
+}
+
+function vProv(){
+  const i = ci, j = cmpIdx(), a = MESES[i].slice(0,4), b = D.esf[i], bj = j>=0 ? D.esf[j] : null, I = IND[i], Ij = j>=0 ? IND[j] : null;
+  const idx = p => MESES.indexOf(p.mes);
+  const P12 = D.pagos.filter(p => idx(p) <= i && idx(p) > i-12), nM = Math.min(12, i+1);
+  const tot = sum(P12.map(p=>p.valor));
+  const pagMes = k => sum(D.pagos.filter(p => idx(p) === k).map(p=>p.valor));
+  const anio = sum(D.pagos.filter(p => p.mes.slice(0,4) === a && idx(p) <= i).map(p=>p.valor));
+  const g = {};
+  P12.forEach(p => { const o = g[p.proveedor] ||= {pr:p.proveedor, rub:new Set(), v:0, n:0, mes:0, dup:[]}; o.v += p.valor; o.n++; o.rub.add(p.rubro); if (idx(p) === i) o.mes += p.valor; });
+  const cnt = {}; P12.forEach(p => { const k = p.mes+"|"+p.proveedor+"|"+p.valor; cnt[k] = (cnt[k]||0) + 1; });
+  Object.entries(cnt).filter(([,n])=>n>1).forEach(([k]) => { const [m,pr] = k.split("|"); g[pr].dup.push(etq(m)); });
+  const filas = Object.values(g).sort((x,y)=>y.v-x.v);
+  const top3 = sum(filas.slice(0,3).map(f=>f.v)) / tot * 100;
+  const dMes = dTxt(pagMes(i), j>=0 ? pagMes(j) : null, fM, true); dMes.ok = null;
+  const tiles = [
+    ["Pagado a proveedores en el mes", fM(pagMes(i)), dMes],
+    [`Pagado ene–${NOM_MES[+MESES[i].slice(5)-1]} ${a}`, fM(anio), {t:"acumulado del año", ok:null}],
+    ["Cuentas por pagar", fM(b["Proveedores y cuentas por pagar"]), dTxt(b["Proveedores y cuentas por pagar"], bj&&bj["Proveedores y cuentas por pagar"], fM, false)],
+    ["Días de proveedores", fN(I.dp,0), dTxt(I.dp, Ij&&Ij.dp, v=>fN(v,0), false)],
+    [`Mayor proveedor (${nM} meses)`, fP(filas[0].v/tot*100,0), {t: filas[0].pr, ok:null}],
+  ].map(([l,v,d]) => tile(l, v, d.t, d.ok)).join("");
+  const ctrl = f => f.dup.length ? `<span class="sev alta">Posible duplicado (${f.dup.join(", ")})</span>` : "—";
+  document.getElementById("v-prov").innerHTML = `<div class="grid tiles">${tiles}</div>
+    <div class="card" style="margin-top:12px"><h2>Pagos por proveedor, últimos ${nM} meses al corte ${etq(MESES[i])}</h2>
+      <p class="nota">Proveedores ficticios. Un pago se marca como posible duplicado cuando el mismo proveedor recibe dos pagos del mismo valor en el mismo mes.</p>
+      <div class="tabla"><table><thead><tr><th>Proveedor</th><th>Rubro</th><th class="n">Pagado</th><th class="n">% del total</th><th class="n">Pagos</th><th class="n">Pago promedio</th><th class="n">${etq(MESES[i])}</th><th>Control</th></tr></thead><tbody>
+      ${filas.map(f=>`<tr><td>${f.pr}</td><td>${f.rub.size>1?"Varios rubros":[...f.rub][0]}</td><td class="n">${fM(f.v)}</td><td class="n">${fP(f.v/tot*100,1)}</td><td class="n">${f.n}</td><td class="n">${fM(f.v/f.n)}</td><td class="n">${f.mes?fM(f.mes):"—"}</td><td>${ctrl(f)}</td></tr>`).join("")}
+      <tr class="tot"><td>Total</td><td></td><td class="n">${fM(tot)}</td><td class="n">100,0 %</td><td class="n">${P12.length}</td><td></td><td class="n">${fM(pagMes(i))}</td><td></td></tr>
+      </tbody></table></div>
+      <p class="nota" style="margin-top:8px">Los tres mayores proveedores reciben el ${fP(top3,0)} de los pagos: son los contratos que más conviene revisar al renovar.</p></div>
+    <div class="card" style="margin-top:12px"><h2>Pagos mensuales a proveedores</h2><p class="nota">Millones de pesos pagados en cada mes.</p><div id="g-pag"></div></div>`;
+  const xs = MESES.slice(0,i+1);
+  conMargen(14, () => barras(document.getElementById("g-pag"), xs, xs.map((_,k)=>pagMes(k)), "Pagos a proveedores", fY, fM, css("--s1"), css("--s2"), null));
+}
+
 function alertas(i){
   const out = [];
   const a = (sev, tit, txt) => out.push({sev, tit, txt});
@@ -455,11 +524,23 @@ function alertas(i){
     const mu = sum(hist)/hist.length, sd = Math.sqrt(sum(hist.map(x=>(x-mu)**2))/(hist.length-1)), v = D.er[i][r];
     if (sd > 0 && v > mu + 2*sd && v > mu*1.10) a("media", `Gasto atípico en ${r}`, `${fM(v)} en ${etq(MESES[i])}, frente a un promedio de ${fM(mu)} en los meses anteriores (más de 2 desviaciones estándar y más de 10 % por encima). Revisar la causa y si está presupuestado.`);
   });
+  // 3. Tendencia sostenida: el gasto del último trimestre crece más de 15 % frente al mismo trimestre del año anterior, tres meses seguidos
+  if (i >= 16) D.rubros.forEach(r => {
+    const s = k => D.er[k][r], crec = t => ((s(t)+s(t-1)+s(t-2)) / (s(t-12)+s(t-13)+s(t-14)) - 1) * 100;
+    const gs = [crec(i), crec(i-1), crec(i-2)];
+    if (gs.every(x => x > 15)) {
+      const y = MESES[i].slice(0,4), pa = D.ppto[String(+y-1)];
+      const pp = pa ? ` El presupuesto de ${y} previó un aumento de ${fP((D.ppto[y][r]/pa[r]-1)*100,0)}.` : "";
+      a("media", `Tendencia sostenida al alza: ${r}`, `El gasto del último trimestre es ${fP(gs[0],0)} mayor que el del mismo trimestre del año anterior, y lleva tres meses seguidos creciendo más de 15 %.${pp} Revisar tarifas, consumos y contratos.`);
+    }
+  });
   const I = IND[i];
   if (I.cob < 0.5) a("alta", "Efectivo por debajo de medio mes de gasto", `El efectivo cubre ${fN(I.cob*30,0)} días de gasto. Riesgo de atrasar pagos a proveedores.`);
   if (I.rc < 1) a("alta", "Razón corriente menor que 1", `${fN(I.rc,2)}: el activo corriente no alcanza para el pasivo corriente.`);
   if (I.rec < 92) a("media", "Recaudo bajo en el mes", `Se recaudó el ${fP(I.rec,0)} de lo facturado.`);
   if (I.m90 > 50) a("media", "Cartera concentrada en más de 90 días", `El ${fP(I.m90,0)} de la cartera supera los 90 días. Evaluar cobro prejurídico.`);
+  if (i >= 6 && I.m90 - IND[i-6].m90 > 5) a("media", "Deterioro sostenido de la cartera", `La cartera de más de 90 días pasó del ${fP(IND[i-6].m90,0)} al ${fP(I.m90,0)} del total en seis meses.`);
+  if (i >= 6 && I.cob < IND[i-6].cob * 0.7) a("media", "Liquidez en deterioro", `El efectivo pasó de cubrir ${fN(IND[i-6].cob*30,0)} a ${fN(I.cob*30,0)} días de gasto en seis meses.`);
   if (I.dp > 45) a("baja", "Pago lento a proveedores", `${fN(I.dp,0)} días de proveedores. Puede afectar la relación con contratistas.`);
   D.rubros.forEach(r => { const e = ytd(i, k=>D.er[k][r]) / pptoYTD(i,r) * 100;
     if (e > 105) a("media", `Sobreejecución presupuestal: ${r}`, `Va en el ${fP(e,0)} del presupuesto acumulado.`); });
@@ -469,13 +550,13 @@ function alertas(i){
 function vAlertas(){
   const al = alertas(ci), et = {alta:"Alta", media:"Media", baja:"Baja"};
   document.getElementById("v-alertas").innerHTML = `<div class="card"><h2>Alertas al corte ${etq(MESES[ci])}</h2>
-    <p class="nota">Reglas automáticas: pagos duplicados, gasto atípico (más de 2 desviaciones estándar), liquidez, recaudo, edad de la cartera y ejecución presupuestal. Una alerta es una señal para revisar, no una conclusión.</p>
+    <p class="nota">Reglas automáticas: pagos duplicados, gasto atípico (más de 2 desviaciones estándar), tendencias sostenidas del gasto, deterioro de la liquidez y de la cartera, recaudo y ejecución presupuestal. Una alerta es una señal para revisar, no una conclusión.</p>
     ${al.length ? al.map(x=>`<div class="alerta"><span class="sev ${x.sev}">${et[x.sev]}</span><span class="tit">${x.tit}</span><p>${x.txt}</p></div>`).join("") : "<p>Sin alertas en este corte.</p>"}</div>`;
 }
 
 function vMet(){
   document.getElementById("v-met").innerHTML = `<div class="card met"><h2>Qué es esta página</h2>
-    <p>Es una demostración pública de un tablero de control financiero que construí para el Consejo de Administración de una copropiedad. La versión real lee el auxiliar contable del conjunto y genera los estados financieros, el flujo de caja, los indicadores de liquidez, la cartera por edades, la ejecución presupuestal y alertas de control. Sus datos no se publican.</p>
+    <p>Es una demostración pública de un tablero de control financiero que construí para el Consejo de Administración de una copropiedad. La versión real lee el auxiliar contable del conjunto y genera los estados financieros, el flujo de caja, los indicadores de liquidez, la cartera por edades, los ingresos por concepto, los pagos por proveedor, la ejecución presupuestal y alertas de control. Sus datos no se publican.</p>
     <p><b>Todo lo que se ve aquí es ficticio.</b> Las 240 unidades, los proveedores y las cifras se simulan con una semilla fija.</p>
     <h2 style="margin-top:14px">Cómo se construyen los datos</h2>
     <ul>
@@ -491,7 +572,7 @@ function vMet(){
 
 // ---------- Navegación ----------
 const VISTAS = [["resumen","Resumen",vResumen],["ef","Estados financieros",vEF],["flujo","Flujo de caja",vFlujo],["liq","Liquidez",vLiq],
-  ["cartera","Cartera",vCartera],["ppto","Presupuesto",vPpto],["alertas","Alertas",vAlertas],["met","Metodología",vMet]];
+  ["cartera","Cartera",vCartera],["ing","Ingresos",vIng],["prov","Proveedores",vProv],["ppto","Presupuesto",vPpto],["alertas","Alertas",vAlertas],["met","Metodología",vMet]];
 let activa = "resumen";
 function pintar(){ VISTAS.find(v=>v[0]===activa)[2](); }
 const tabs = document.getElementById("tabs");
